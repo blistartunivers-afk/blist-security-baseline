@@ -38,7 +38,7 @@ bash "$root/blist-init-repo.sh" . >/dev/null
 git cat-file -e HEAD:Makefile
 test "$(git show HEAD:CODEOWNERS)" = 'custom owners'
 test "$(git show HEAD:SECURITY.md)" = 'custom security'
-rg -q '/branches/trunk/protection' "$GH_CALL_LOG"
+grep -q '/branches/trunk/protection' "$GH_CALL_LOG"
 first="$(git rev-parse HEAD)"
 bash "$root/blist-init-repo.sh" . >/dev/null
 test "$(git rev-parse HEAD)" = "$first"
