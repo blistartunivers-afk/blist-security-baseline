@@ -8,7 +8,11 @@ jobs:
       - name: Run Bandit
         run: |
           pip install bandit
-          bandit -r . -f sarif -o results.sarif || true
+          if find . -path ./.git -prune -o -name '*.py' -print -quit | grep -q .; then
+            bandit -r . -f sarif -o results.sarif || true
+          else
+            printf '%s\n' '{"version":"2.1.0","runs":[]}' > results.sarif
+          fi
       - name: Upload SARIF
         uses: github/codeql-action/upload-sarif@v3
         with:
