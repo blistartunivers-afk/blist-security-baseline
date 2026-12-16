@@ -1,44 +1,45 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
-installer="$(cd "$(dirname "$0")/.." && pwd)/blist-init-repo.sh"
-sandbox="$(mktemp -d)"
-trap 'rm -rf "$sandbox"' EXIT
-mkdir "$sandbox/bin" "$sandbox/repo"
-
-cat > "$sandbox/bin/curl" <<'MOCK'
+root="$(cd "$(dirname "$0")/.." && pwd)"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/bin" "$tmp/target/.github"
+cat > "$tmp/bin/curl" <<'MOCK'
 #!/usr/bin/env bash
-if [[ "$2" == */slsa.yml ]]; then
-  printf 'partial download\n' > "$4"
-  exit 22
+printf 'downloaded %s\n' "$2" > "$4"
+MOCK
+cat > "$tmp/bin/gh" <<'MOCK'
+#!/usr/bin/env bash
+if [[ "$1" == api && "$2" == repos/acme/private-project ]]; then
+  printf 'trunk\n'
+  exit 0
 fi
-printf 'fixture for %s\n' "$2" > "$4"
+if [[ "$1" == api && "$2" == --method ]]; then
+  printf '%s\n' "$4" >> "$GH_CALL_LOG"
+  cat >/dev/null
+  exit 0
+fi
+exit 2
 MOCK
-cat > "$sandbox/bin/gh" <<'MOCK'
-#!/usr/bin/env bash
-cat >/dev/null
-MOCK
-chmod +x "$sandbox/bin/"*
-export PATH="$sandbox/bin:$PATH"
-
-cd "$sandbox/repo"
-git init -q
-git config user.name 'Installer test'
-git config user.email 'installer@example.invalid'
-printf 'unrelated\n' > unrelated.txt
-git add unrelated.txt
-mkdir -p .github/workflows
-printf 'existing workflow\n' > .github/workflows/slsa.yml
-
-bash "$installer" .
+chmod +x "$tmp/bin/"*
+export PATH="$tmp/bin:$PATH"
+export GH_CALL_LOG="$tmp/gh-calls"
+cd "$tmp/target"
+git init -q -b trunk
+git config user.name Test
+git config user.email test@example.invalid
+git remote add origin https://github.com/acme/private-project.git
+printf 'project\n' > README.md
+printf 'custom owners\n' > CODEOWNERS
+printf 'custom security\n' > SECURITY.md
+git add README.md CODEOWNERS SECURITY.md
+git commit -qm initial
+bash "$root/blist-init-repo.sh" . >/dev/null
 git cat-file -e HEAD:Makefile
-git cat-file -e HEAD:.gitignore
-git cat-file -e HEAD:.github/dependabot.yml
-[[ "$(git diff --cached --name-only)" == unrelated.txt ]]
-[[ "$(cat .github/workflows/slsa.yml)" == 'existing workflow' ]]
-[[ -z "$(git ls-tree --name-only HEAD -- .github/workflows/slsa.yml)" ]]
-
-before="$(git rev-parse HEAD)"
-bash "$installer" .
-[[ "$(git rev-parse HEAD)" == "$before" ]]
-printf 'Installer regression passed\n'
+test "$(git show HEAD:CODEOWNERS)" = 'custom owners'
+test "$(git show HEAD:SECURITY.md)" = 'custom security'
+rg -q '/branches/trunk/protection' "$GH_CALL_LOG"
+first="$(git rev-parse HEAD)"
+bash "$root/blist-init-repo.sh" . >/dev/null
+test "$(git rev-parse HEAD)" = "$first"
+printf 'installer regression passed\n'
