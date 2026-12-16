@@ -1,8 +1,8 @@
 # BLIST Security Baseline
 
-> **One-command security hardening for every BLIST repository**
+> **Reusable security configuration for GitHub repositories**
 
-This repository contains the standardized security configuration applied across all BLIST ecosystem projects.
+This repository contains the reusable starter configuration. Review each workflow and customize CODEOWNERS, SECURITY.md, secrets, required checks, and branch protections for your project.
 
 ---
 
@@ -17,16 +17,18 @@ This repository contains the standardized security configuration applied across 
 | `.github/workflows/codeql.yml` | CodeQL static analysis (SAST) for JS/Python/Go |
 | `.github/workflows/secret-scanning.yml` | TruffleHog secret detection in git history |
 | `SECURITY.md` | Responsible disclosure policy, PGP key, response SLAs |
-| `CODEOWNERS` | Mandatory review rules for security-critical files |
-| `blist-init-repo.sh` | One-shot installer script |
+| `CODEOWNERS` | Optional ownership template to customize for your team |
+| `blist-init-repo.sh` | Installer for public or private destination repositories |
 
 ---
 
 ## 🚀 Quick Start
 
-### Option 1: One-liner (recommended)
+### Option 1: One-liner
+
+Downloads and runs the public installer. Review the script first, especially when applying it to a private repository.
 ```bash
-curl -fsSL https://raw.githubusercontent.com/blistartunivers-afk/blist-security-baseline/main/blist-init-repo.sh | bash
+curl -fsSL https://raw.githubusercontent.com/blistartunivers-afk/blist-security-baseline/master/blist-init-repo.sh | bash
 ```
 
 ### Option 2: Clone and run
@@ -98,7 +100,7 @@ After running the installer and pushing:
 
 The installer is idempotent — safe to run multiple times. It will:
 - Overwrite workflow files with latest baseline
-- Preserve your custom workflows (non-baseline files untouched)
+- Preserve custom workflows. Existing SECURITY.md and CODEOWNERS files are kept intact.
 - Only commit actual changes
 
 ---
@@ -110,7 +112,7 @@ When this repo is updated, re-run the installer in each target repo:
 ```bash
 ./blist-init-repo.sh /path/to/repo
 # or
-curl -fsSL https://raw.githubusercontent.com/blistartunivers-afk/blist-security-baseline/main/blist-init-repo.sh | bash
+curl -fsSL https://raw.githubusercontent.com/blistartunivers-afk/blist-security-baseline/master/blist-init-repo.sh | bash
 ```
 
 ---
@@ -127,7 +129,7 @@ curl -fsSL https://raw.githubusercontent.com/blistartunivers-afk/blist-security-
 
 ## 📄 License
 
-MIT — Use freely across the BLIST ecosystem.
+MIT License. See LICENSE.
 
 ---
 
