@@ -36,7 +36,7 @@ git cat-file -e HEAD:.gitignore
 git cat-file -e HEAD:.github/dependabot.yml
 [[ "$(git diff --cached --name-only)" == unrelated.txt ]]
 [[ "$(cat .github/workflows/slsa.yml)" == 'existing workflow' ]]
-! git cat-file -e HEAD:.github/workflows/slsa.yml 2>/dev/null
+[[ -z "$(git ls-tree --name-only HEAD -- .github/workflows/slsa.yml)" ]]
 
 before="$(git rev-parse HEAD)"
 bash "$installer" .
