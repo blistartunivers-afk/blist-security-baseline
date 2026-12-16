@@ -1,0 +1,19 @@
+name: Audit regressions
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  audit-regressions:
+    name: Audit regressions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Validate installer syntax
+        run: bash -n blist-init-repo.sh
+      - name: Test installer against isolated repository
+        run: bash tests/test-installer.sh
