@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # blist-init-repo.sh — Apply BLIST Security Baseline to any repository
-# Usage: curl -fsSL https://raw.githubusercontent.com/blistartunivers-afk/blist-security-baseline/main/blist-init-repo.sh | bash
+# Usage: curl -fsSL https://raw.githubusercontent.com/blistartunivers-afk/blist-security-baseline/master/blist-init-repo.sh | bash
 #        OR: ./blist-init-repo.sh [target-dir]
 
 set -euo pipefail
@@ -52,10 +52,15 @@ files=(
   "CODEOWNERS"
 )
 
+installed=()
+download="$(mktemp)"
+trap 'rm -f "$download"' EXIT
 for file in "${files[@]}"; do
   url="https://raw.githubusercontent.com/$BASELINE_REPO/$BASELINE_BRANCH/$file"
   log "  Downloading $file..."
-  if curl -fsSL "$url" -o "$file"; then
+  if curl -fsSL "$url" -o "$download"; then
+    cp "$download" "$file"
+    installed+=("$file")
     ok "  $file"
   else
     warn "  $file (not found, skipping)"
@@ -96,27 +101,27 @@ fi
 # 5. Add .gitignore entries for security
 log "Updating .gitignore..."
 gitignore_entries=(
-  "# Security
-*.pem
-*.key
-*.gpg
-.env*
-*.secret
-secrets/
-"
+  '# Security'
+  '*.pem'
+  '*.key'
+  '*.gpg'
+  '.env*'
+  '*.secret'
+  'secrets/'
 )
 for entry in "${gitignore_entries[@]}"; do
-  if ! grep -qxF "$entry" .gitignore 2>/dev/null; then
-    echo "$entry" >> .gitignore
+  if ! grep -qxF -- "$entry" .gitignore 2>/dev/null; then
+    printf '\n%s\n' "$entry" >> .gitignore
   fi
 done
 ok ".gitignore updated"
 
 # 6. Commit changes
 log "Committing baseline files..."
-git add .github/dependabot.yml .github/workflows/ .pre-commit-config.yaml SECURITY.md CODEOWNERS .gitignore 2>/dev/null || true
-if [ -n "$(git status --porcelain)" ]; then
-  git commit -m "chore(security): apply BLIST security baseline
+installed+=(".gitignore")
+git add -- "${installed[@]}"
+if ! git diff --cached --quiet -- "${installed[@]}"; then
+  git commit --only -m "chore(security): apply BLIST security baseline
 
 - Add Dependabot for automated dependency updates
 - Add OpenSSF Scorecard for security posture
@@ -126,7 +131,7 @@ if [ -n "$(git status --porcelain)" ]; then
 - Add CODEOWNERS for mandatory reviews
 - Update .gitignore for secret patterns
 
-Applied via blist-init-repo.sh from $BASELINE_REPO"
+Applied via blist-init-repo.sh from $BASELINE_REPO" -- "${installed[@]}"
   ok "Changes committed"
 else
   log "No new changes to commit"
